@@ -50,7 +50,6 @@ Holds basic canvas metadata and its size.
 | U8 | Guard| Always 0x00 |
 | U16 | PlatformLen | |
 | [U8] | Platform | Platform name in UTF8 (e.g. "pxls.space") |
-| U8 | Guard | Always 0x00 |
 
 **Note:**
 Only one CanvasMeta record is expected. Others events should be ignored.
