@@ -1,0 +1,151 @@
+MCTC CanvasBase Spec expresses common events between all r/place and it's clones. It stores placement events, canvas state and palette state.
+Platform specific data is specified in their dedicated respective specifications. 
+
+# Spec
+The name of this codec is "CANVAS_BASE" with a version of 0.
+This spec is **work in progress** and will experience breaking changes.
+Once the spec is out of early prototyping, it will begin updating the version.
+
+## Notation
+The size of fields is in bits. If a field is an array, it is marked with square brackets.
+The length of the array is typically prefixed or determined by remaining record length.
+The signage of the bits is marked with a U or a I, which is respectively unsigned or signed.
+A tuple is denoted using open brackets.
+
+| Bits | Description|
+| --- | --- |
+| U8 | An unsigned byte |
+| I64| An signed long |
+| [U16] | An array of words |
+| (U32, U32) | Two unsigned ints in a tuple |
+
+## Types
+Type is vaguely sorted into groups by the upper byte,
+
+| TypeID | Name | Description |
+| --- | --- | --- |
+| 0x00 | CanvasMeta | Canvas details (Name + Platform + Time Period) |
+| 0x01 | CanvasModify | Modify canvas size |
+| 0x10 | PaletteChunk | Starting Index & palette slice |
+| 0x20 | Placement | Placement data (x, y, color index, time) |
+| 0x21 | PlacementQuiet | Placement data (x, y, color index, time) and marked as silent |
+| 0x22 | PlacementChunk | Time + color index |
+| 0x23 | PlacementChunkQuiet | Time + color index and marked as silent |
+| 0x30 | PlacementMeta | Username |
+| 0x40 | PlacementModifyMatrix | Modify existing placements with a matrix |
+| 0x41 | PlacementModifyMap | Modify existing placements with a map |
+
+# CanvasMeta (0x00)
+Holds basic canvas metadata and its size.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| (U32, U32) | Size | Width x Height |
+| U64 | TimeStart | Time since epoch in milliseconds |
+| U64 | TimeEnd | Time since epoch in milliseconds (Zero is unknown) |
+| U16 | NameLen | |
+| [U8] | Name | Canvas name in UTF8 (e.g. "C72") |
+| U8 | Guard| Always 0x00 |
+| U16 | PlatformLen | |
+| [U8] | Platform | Platform name in UTF8 (e.g. "pxls.space") |
+| U8 | Guard | Always 0x00 |
+
+### Note
+Only one CanvasMeta record is expected. Others events should be ignored.
+TimeStart should always be smaller than TimeEnd (Unless TimeEnd is zero).
+
+# CanvasModify (0x01)
+Modifies the size of a canvas.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| (U32, U32) | Size | Width x Height |
+
+# PaletteChunk (0x10)
+Modifies the entries of a palette.
+All palette entries are assumed to be default (black) until set.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| U64 | Offset | Offset into existing palette |
+| [U32] | Colors | Formatted as RGBA |
+
+# Placement (0x20)
+Places a color onto a canvas at the designated coordinates.
+The time is always assumed to be higher than the prior placement event.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| (U32, U32) | pos | (x, y) |
+| U16 | color | Index into palette |
+| I64 | time | Milliseconds since epoch |
+
+# PlacementQuiet (0x21) 
+Places a color onto a canvas at the designated coordinates.
+The time is always assumed to be higher than the prior placement event.
+Is not considered a form of activity.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| (U32, U32) | pos | (x, y) |
+| U16 | color | Index into palette |
+| I64 | time | Milliseconds since epoch |
+
+# PlacementChunk (0x22)
+Places a color onto a canvas in a line, starting at the designated coordinates.
+Placements wrap around the edge of a canvas.
+The time is always assumed to be higher than the prior placement event.
+Typically used for server commands (fill, nuke, etc).
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| (U32, U32) | pos | (x, y) |
+| I64 | time | Milliseconds since epoch |
+| [U16] | color | Index into palette |
+
+# PlacementChunkQuiet (0x23)
+Places a color onto a canvas in a line, starting at the designated coordinates.
+Placements wrap around the edge of a canvas.
+The time is always assumed to be higher than the prior placement event.
+Is not considered a form of activity, typically used to construct the background.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| (U32, U32) | pos | (x, y) |
+| I64 | time | Milliseconds since epoch |
+| [U16] | color | Index into palette |
+
+# PlacementMeta (0x30)
+Appends metadata to a placement event. Currently only consists of the username.
+If a placement event is not followed by this record, then it is assumed to be anonymous.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| [U8] | username | Username in UTF8 (e.g. "Etos2") |
+
+# PlacementModifyMatrix (0x40)
+Modify existing placements using a matrix.
+Moved placements do not count as activity.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| U32 | A | |
+| U32 | B | |
+| U32 | C | |
+| U32 | D | |
+| U32 | E | |
+| U32 | F | |
+
+# PlacementModifyMap (0x41)
+Modify placement using a map.
+The final resort for transforming a canvas, maps an individual placement to another position.
+For example, a placement at (5, 10) has a respective mapping of (1, 2), moving the placement to that location.
+This should be done with a double buffer to ensure nothing is overwritten.
+Placements outside the bounds of a map do not recieve the same guarantee.
+moved placements do not count as activity.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| (U32, U32) | pos | Top left corner of the map (x, y) |
+| (U32, U32) | size | Size of the map (width, height) |
+| [(U32, U32)] | map | |
