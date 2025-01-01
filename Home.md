@@ -10,12 +10,14 @@ Once the spec is out of early prototyping, it will begin updating the version.
 The size of fields is in bits. If a field is an array, it is marked with square brackets.
 The length of the array is typically prefixed or determined by remaining record length.
 The signage of the bits is marked with a U or a I, which is respectively unsigned or signed.
+Bits marked with a F are a float, and should only exist as 32 or 64 bits.
 A tuple is denoted using open brackets.
 
 | Bits | Description|
 | --- | --- |
 | U8 | An unsigned byte |
-| I64| An signed long |
+| I64 | An signed long |
+| F64 | A float double |
 | [U16] | An array of words |
 | (U32, U32) | Two unsigned ints in a tuple |
 
@@ -76,9 +78,9 @@ The time is always assumed to be higher than the prior placement event.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | pos | (x, y) |
-| U16 | color | Index into palette |
-| I64 | time | Milliseconds since epoch |
+| (U32, U32) | Pos | (x, y) |
+| U16 | Color | Index into palette |
+| I64 | Time | Milliseconds since epoch |
 
 # PlacementQuiet (0x21) 
 Places a color onto a canvas at the designated coordinates.
@@ -87,9 +89,9 @@ Is not considered a form of activity.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | pos | (x, y) |
-| U16 | color | Index into palette |
-| I64 | time | Milliseconds since epoch |
+| (U32, U32) | Pos | (x, y) |
+| U16 | Color | Index into palette |
+| I64 | Time | Milliseconds since epoch |
 
 # PlacementChunk (0x22)
 Places a color onto a canvas in a line, starting at the designated coordinates.
@@ -99,9 +101,9 @@ Typically used for server commands (fill, nuke, etc).
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | pos | (x, y) |
-| I64 | time | Milliseconds since epoch |
-| [U16] | color | Index into palette |
+| (U32, U32) | Pos | (x, y) |
+| I64 | Time | Milliseconds since epoch |
+| [U16] | Color | Index into palette |
 
 # PlacementChunkQuiet (0x23)
 Places a color onto a canvas in a line, starting at the designated coordinates.
@@ -111,9 +113,9 @@ Is not considered a form of activity, typically used to construct the background
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | pos | (x, y) |
-| I64 | time | Milliseconds since epoch |
-| [U16] | color | Index into palette |
+| (U32, U32) | Pos | (x, y) |
+| I64 | Time | Milliseconds since epoch |
+| [U16] | Color | Index into palette |
 
 # PlacementMeta (0x30)
 Appends metadata to a placement event. Currently only consists of the username.
@@ -121,31 +123,35 @@ If a placement event is not followed by this record, then it is assumed to be an
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| [U8] | username | Username in UTF8 (e.g. "Etos2") |
+| [U8] | Username | Username in UTF8 (e.g. "Etos2") |
 
 # PlacementModifyMatrix (0x40)
 Modify existing placements using a matrix.
-Moved placements do not count as activity.
+If two placements are placed in the same tile, the younger one overwrites the other.
+Moved placements do not count as *new* activity.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| U32 | A | |
-| U32 | B | |
-| U32 | C | |
-| U32 | D | |
-| U32 | E | |
-| U32 | F | |
+| (U32, U32) | pos | Top left corner of the affected area (x, y) |
+| (U32, U32) | size | Size of the area (width, height) |
+| F32 | A | Top Left |
+| F32 | B | Top Middle |
+| F32 | C | Top Right |
+| F32 | D | Left |
+| F32 | E | Middle |
+| F32 | F | Right |
 
 # PlacementModifyMap (0x41)
 Modify placement using a map.
 The final resort for transforming a canvas, maps an individual placement to another position.
 For example, a placement at (5, 10) has a respective mapping of (1, 2), moving the placement to that location.
+
 This should be done with a double buffer to ensure nothing is overwritten.
 Placements outside the bounds of a map do not recieve the same guarantee.
-moved placements do not count as activity.
+Moved placements do not count as *new* activity.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | pos | Top left corner of the map (x, y) |
-| (U32, U32) | size | Size of the map (width, height) |
-| [(U32, U32)] | map | |
+| (U32, U32) | Pos | Top left corner of the map (x, y) |
+| (U32, U32) | Size | Size of the map (width, height) |
+| [(U32, U32)] | Map | |
