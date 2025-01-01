@@ -52,7 +52,7 @@ Holds basic canvas metadata and its size.
 | [U8] | Platform | Platform name in UTF8 (e.g. "pxls.space") |
 | U8 | Guard | Always 0x00 |
 
-### Note
+**Note:**
 Only one CanvasMeta record is expected. Others events should be ignored.
 TimeStart should always be smaller than TimeEnd (Unless TimeEnd is zero).
 
