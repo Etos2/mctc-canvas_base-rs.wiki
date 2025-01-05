@@ -116,13 +116,39 @@ Is not considered a form of activity, typically used to construct the background
 | I64 | Time | Milliseconds since epoch |
 | [U16] | Color | Index into palette |
 
-# PlacementMeta (0x30)
-Appends metadata to a placement event. Currently only consists of the username.
-If a placement event is not followed by this record, then it is assumed to be anonymous.
+# PlacementMetaId (0x30)
+Appends user ID metadata to a placement. If two placement events share this ID, then they are placed by the same individual.
+This ID does not nessarily have to expose the identity of a user, for example instead of a string it can be a unique number.
+If a placement event is not followed by this record, then it is assumed to be completely anonymous.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| [U8] | Username | Username in UTF8 (e.g. "Etos2") |
+| U8 | LayoutFlags | Flags describing the contents of UserId |
+| [U8] | UserId | Identifier (e.g. "Etos2", 1234, etc) |
+
+The LayoutFlags field describes the format of the UserID.
+| Value | Type |
+| --- | --- |
+| 0x00 | [U8] |
+| 0x01 | UTF8 |
+| _ | Unknown |
+
+# PlacementMetaUniqueId (0x31)
+Appends user ID metadata to a placement. This ID cannot be associated with other placement events (e.g. the UserId is hashed data).
+It is possible that an identifying ID can be retrieved, but is platform specific and may require an external key (e.g. pxls.space uses SHA-256).
+If a placement event is not followed by this record, then it is assumed to be completely anonymous.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| U8 | LayoutFlags | Flags describing the contents of UserId |
+| [U8] | UserId | Non-associative ID (e.g. 1234, SHA-256 encoding, etc) |
+
+The LayoutFlags field describes the format of the UserID.
+| Value | Type |
+| --- | --- |
+| 0x00 | [U8] |
+| 0x01 | UTF8 |
+| _ | Unknown |
 
 # PlacementModifyMatrix (0x40)
 Modify existing placements using a matrix.
