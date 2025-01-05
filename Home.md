@@ -39,6 +39,7 @@ Type is vaguely sorted into groups by the upper byte,
 
 # CanvasMeta (0x00)
 Holds basic canvas metadata and its size.
+Platform name may be used to infer data in certain situations, for example the contents of a PlacementMetaUniqueId record which may contain data unique to this platform. As such, this name must be standardised per platform for consistency, currently recognised platform names "r/place", "pxls.space" and "pxls.space-rs".
 
 | Bits | Name | Description |
 | --- | --- | --- |
@@ -47,7 +48,6 @@ Holds basic canvas metadata and its size.
 | U64 | TimeEnd | Time since epoch in milliseconds (Zero is unknown) |
 | U16 | NameLen | |
 | [U8] | Name | Canvas name in UTF8 (e.g. "C72") |
-| U8 | Guard| Always 0x00 |
 | U16 | PlatformLen | |
 | [U8] | Platform | Platform name in UTF8 (e.g. "pxls.space") |
 
