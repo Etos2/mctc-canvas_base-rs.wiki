@@ -117,7 +117,7 @@ Is not considered a form of activity, typically used to construct the background
 | I64 | Time | Milliseconds since epoch |
 | [U16] | Color | Index into palette |
 
-# PlacementMetaId (0x30)
+# MetaId (0x30)
 Appends user ID metadata to a placement. If two placement events share this ID, then they are placed by the same individual.
 This ID does not nessarily have to expose the identity of a user, for example instead of a string it can be a unique number.
 If a placement event is not followed by this record, then it is assumed to be completely anonymous.
@@ -134,7 +134,7 @@ The LayoutFlags field describes the format of the UserID.
 | 0x01 | UTF8 |
 | _ | Unknown |
 
-# PlacementMetaUniqueId (0x31)
+# MetaUniqueId (0x31)
 Appends user ID metadata to a placement. This ID cannot be associated with other placement events (e.g. the UserId is hashed data).
 It is possible that an identifying ID can be retrieved, but is platform specific and may require an external key (e.g. pxls.space uses SHA-256).
 If a placement event is not followed by this record, then it is assumed to be completely anonymous.
@@ -151,7 +151,7 @@ The LayoutFlags field describes the format of the UserID.
 | 0x01 | UTF8 |
 | _ | Unknown |
 
-# PlacementModifyMatrix (0x40)
+# ModifyMatrix (0x40)
 Modify existing placements using a matrix.
 If two placements are placed in the same tile, the younger one overwrites the other.
 Moved placements do not count as *new* activity.
@@ -167,13 +167,13 @@ Moved placements do not count as *new* activity.
 | F32 | E | Middle |
 | F32 | F | Right |
 
-# PlacementModifyMap (0x41)
+# ModifyMap (0x41)
 Modify placement using a map.
 The final resort for transforming a canvas, maps an individual placement to another position.
 For example, a placement at (5, 10) has a respective mapping of (1, 2), moving the placement to that location.
 
 This should be done with a double buffer to ensure nothing is overwritten.
-Placements outside the bounds of a map do not recieve the same guarantee.
+Placements outside the bounds of a map do not receive the same guarantee.
 Moved placements do not count as *new* activity.
 
 | Bits | Name | Description |
