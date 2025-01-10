@@ -33,9 +33,10 @@ Type is vaguely sorted into groups by the upper byte,
 | 0x21 | PlacementQuiet | Placement data (x, y, color index, time) and marked as silent |
 | 0x22 | PlacementChunk | Time + color index |
 | 0x23 | PlacementChunkQuiet | Time + color index and marked as silent |
-| 0x30 | PlacementMeta | Username |
-| 0x40 | PlacementModifyMatrix | Modify existing placements with a matrix |
-| 0x41 | PlacementModifyMap | Modify existing placements with a map |
+| 0x30 | MetaId | User ID |
+| 0x30 | MetaUniqueId | User ID (Non-associative) |
+| 0x40 | ModifyMatrix | Modify existing placements with a matrix |
+| 0x41 | ModifyMap | Modify existing placements with a map |
 
 # CanvasMeta (0x00)
 Holds basic canvas metadata and its size.
