@@ -79,8 +79,8 @@ The time is always assumed to be higher than the prior placement event.
 | Bits | Name | Description |
 | --- | --- | --- |
 | (U32, U32) | Pos | (x, y) |
-| U16 | Color | Index into palette |
 | I64 | Time | Milliseconds since epoch |
+| U16 | Color | Index into palette |
 
 # PlacementQuiet (0x21) 
 Places a color onto a canvas at the designated coordinates.
@@ -90,8 +90,8 @@ Is not considered a form of activity.
 | Bits | Name | Description |
 | --- | --- | --- |
 | (U32, U32) | Pos | (x, y) |
-| U16 | Color | Index into palette |
 | I64 | Time | Milliseconds since epoch |
+| U16 | Color | Index into palette |
 
 # PlacementChunk (0x22)
 Places a color onto a canvas in a line, starting at the designated coordinates.
