@@ -13,6 +13,9 @@ The signage of the bits is marked with a U or a I, which is respectively unsigne
 Bits marked with a F are a float, and should only exist as 32 or 64 bits.
 A tuple is denoted using open brackets.
 
+A field could also be marked as PV, which is a 64 bit long compressed into a variable sized value.
+The specifics of this type are defined in the base MCTC spec.
+
 | Bits | Description|
 | --- | --- |
 | U8 | An unsigned byte |
@@ -20,6 +23,7 @@ A tuple is denoted using open brackets.
 | F64 | A float double |
 | [U16] | An array of words |
 | (U32, U32) | Two unsigned ints in a tuple |
+| PV | A prefix varint (parses into a U64) |
 
 ## Types
 Type is vaguely sorted into groups by the upper byte,
@@ -29,12 +33,13 @@ Type is vaguely sorted into groups by the upper byte,
 | 0x00 | CanvasMeta | Canvas details (Name + Platform + Time Period) |
 | 0x01 | CanvasModify | Modify canvas size |
 | 0x10 | PaletteChunk | Starting Index & palette slice |
-| 0x20 | Placement | Placement data (x, y, color index, time) |
-| 0x21 | PlacementQuiet | Placement data (x, y, color index, time) and marked as silent |
-| 0x22 | PlacementChunk | Time + color index |
-| 0x23 | PlacementChunkQuiet | Time + color index and marked as silent |
+| 0x20 | PlacementSet | Initial placement data (sector pos) | 
+| 0x21 | Placement | Placement data (pos, time, color index) |
+| 0x22 | PlacementQuiet | Placement data (pos, time, color index) and marked as silent |
+| 0x23 | PlacementChunk | Placement data chunk (pos, time, color indexes) |
+| 0x24 | PlacementChunkQuiet | Placement data chunk (pos, time, color indexes) and marked as silent |
 | 0x30 | MetaId | User ID |
-| 0x30 | MetaUniqueId | User ID (Non-associative) |
+| 0x31 | MetaUniqueId | User ID (Non-associative) |
 | 0x40 | ModifyMatrix | Modify existing placements with a matrix |
 | 0x41 | ModifyMap | Modify existing placements with a map |
 
@@ -44,7 +49,9 @@ Platform name may be used to infer data in certain situations, for example the c
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | Size | Width x Height |
+| (I16, I16) | Sectors | Width x Height in sectors) |
+| (U16, U16) | SectorSize | Width x Height of individual sectors |
+| (U32, U32) | Size | Width x Height in tiles |
 | U64 | TimeStart | Time since epoch in milliseconds |
 | U64 | TimeEnd | Time since epoch in milliseconds (Zero is unknown) |
 | U16 | NameLen | |
@@ -72,49 +79,52 @@ All palette entries are assumed to be default (black) until set.
 | U64 | Offset | Offset into existing palette |
 | [U32] | Colors | Formatted as RGBA |
 
-# Placement (0x20)
-Places a color onto a canvas at the designated coordinates.
-The time is always assumed to be higher than the prior placement event.
+# PlacementSet (0x20)
+Marks the sector to place upcoming events into.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | Pos | (x, y) |
-| I64 | Time | Milliseconds since epoch |
+| (I16, I16) | SectorPos | (x, y) |
+
+# Placement (0x21)
+Places a color onto a canvas at the designated index and sector.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| U32 | Pos | Index into sector |
+| PV | Time | Milliseconds since previous time (delta) |
 | U16 | Color | Index into palette |
 
-# PlacementQuiet (0x21) 
+# PlacementQuiet (0x22) 
 Places a color onto a canvas at the designated coordinates.
-The time is always assumed to be higher than the prior placement event.
 Is not considered a form of activity.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | Pos | (x, y) |
-| I64 | Time | Milliseconds since epoch |
+| U32 | Pos | Index into sector |
+| PV | Time | Milliseconds since previous time (delta) |
 | U16 | Color | Index into palette |
 
-# PlacementChunk (0x22)
+# PlacementChunk (0x23)
 Places a color onto a canvas in a line, starting at the designated coordinates.
 Placements wrap around the edge of a canvas.
-The time is always assumed to be higher than the prior placement event.
 Typically used for server commands (fill, nuke, etc).
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | Pos | (x, y) |
-| I64 | Time | Milliseconds since epoch |
+| U32 | Pos | Index into sector |
+| PV | Time | Milliseconds since previous time (delta) |
 | [U16] | Color | Index into palette |
 
-# PlacementChunkQuiet (0x23)
+# PlacementChunkQuiet (0x24)
 Places a color onto a canvas in a line, starting at the designated coordinates.
 Placements wrap around the edge of a canvas.
-The time is always assumed to be higher than the prior placement event.
 Is not considered a form of activity, typically used to construct the background.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (U32, U32) | Pos | (x, y) |
-| I64 | Time | Milliseconds since epoch |
+| U32 | Pos | Index into sector |
+| PV | Time | Milliseconds since previous time (delta) |
 | [U16] | Color | Index into palette |
 
 # MetaId (0x30)
