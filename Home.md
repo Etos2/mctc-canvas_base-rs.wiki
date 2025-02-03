@@ -49,7 +49,7 @@ Platform name may be used to infer data in certain situations, for example the c
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (I16, I16) | Sectors | Width x Height in sectors) |
+| (U16, U16) | Sectors | Width x Height in sectors |
 | (U16, U16) | SectorSize | Width x Height of individual sectors |
 | (U32, U32) | Size | Width x Height in tiles |
 | U64 | TimeStart | Time since epoch in milliseconds |
@@ -84,7 +84,7 @@ Marks the sector to place upcoming events into.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| (I16, I16) | SectorPos | (x, y) |
+| (U16, U16) | SectorPos | (x, y) |
 
 # Placement (0x21)
 Places a color onto a canvas at the designated index and sector.
