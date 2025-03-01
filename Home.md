@@ -7,10 +7,10 @@ This spec is **work in progress** and will experience breaking changes at anytim
 
 ## Notation
 The size of fields is in bits. If a field is an array, it is marked with square brackets.
-The length of the array is typically prefixed or determined by remaining record length.
+The length of the array is typically prefixed by another field or determined by remaining record length.
 The signage of the bits is marked with a U or a I, which is respectively unsigned or signed.
 Bits marked with a F are a float, and should only exist as 32 or 64 bits.
-A tuple is denoted using open brackets.
+A tuple is denoted using parentheses.
 
 | Bits | Description|
 | --- | --- |
