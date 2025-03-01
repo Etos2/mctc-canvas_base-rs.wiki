@@ -1,10 +1,9 @@
-MCTC CanvasBase Spec expresses common events between all r/place and it's clones. It stores placement events, canvas state and palette state.
-Platform specific data is specified in their dedicated respective specifications. 
+MCTC CanvasBase Spec expresses common events between all r/place like clones. It stores placement events, canvas state and palette state.
+Platform specific data is specified in their dedicated respective specifications if needed. 
 
 # Spec
 The name of this codec is "CANVAS_BASE" with a version of 0.
-This spec is **work in progress** and will experience breaking changes.
-Once the spec is out of early prototyping, it will begin updating the version.
+This spec is **work in progress** and will experience breaking changes at anytime without version changes until stable.
 
 ## Notation
 The size of fields is in bits. If a field is an array, it is marked with square brackets.
@@ -29,13 +28,13 @@ Type is vaguely sorted into groups by the upper byte,
 | 0x00 | CanvasMeta | Canvas details (Name + Platform + Time Period) |
 | 0x01 | CanvasModify | Modify canvas size |
 | 0x10 | PaletteChunk | Starting Index & palette slice |
-| 0x20 | PlacementStream | Initial placement data (sector pos) | 
-| 0x21 | Placement | Placement data (pos, time, color index) |
-| 0x22 | PlacementQuiet | Placement data (pos, time, color index) and marked as silent |
-| 0x23 | PlacementChunk | Placement data chunk (pos, time, color indexes) |
-| 0x24 | PlacementChunkQuiet | Placement data chunk (pos, time, color indexes) and marked as silent |
-| 0x30 | MetaId | User ID |
-| 0x31 | MetaUniqueId | User ID (Non-associative) |
+| 0x20 | PlacementChunk | Placement data | 
+| 0x21 | PlacementChunkQuiet | Placement data that does not count as activity | 
+| 0x22 | PlacementFill | Placement data for filling an area | 
+| 0x23 | PlacementFillQuiet | Placement data for filling an area that does not count as activity | 
+| 0x30 | MetaIdChunk | User IDs |
+| 0x31 | MetaUniqueIdChunk | User IDs (Non-associative) |
+| 0x31 | MetaIdMap | Map User IDs from either MetaIdChunk or MetaUniqueIdChunk to a placement event |
 | 0x40 | ModifyMatrix | Modify existing placements with a matrix |
 | 0x41 | ModifyMap | Modify existing placements with a map |
 
@@ -72,80 +71,79 @@ All palette entries are assumed to be default (black) until set.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| U64 | Offset | Offset into existing palette |
+| U8 | Offset | Offset into existing palette |
 | [U32] | Colors | Formatted as RGBA |
 
-# PlacementStream (0x20)
-Marks the beginning of a stream of placement events.
-Designates which sector to place them in, and the time that begin from.
+# PlacementChunk (0x20) & PlacementChunkQuiet (0x21)
+A chunk of placement data, prefixed by a start time.
+The chunk itself consists of multiple placements using time delta encoding.
+If the delta is not large enough (greater than ~4.6 hours), a new chunk is needed to represent the data.
+The quiet variant of this type does not count as activity, and is typically used to set backgrounds.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| U32 | SectorIndex | Index into canvas |
-| I64 | Timestamp | Milliseconds since epoch |
+| I64 | TimeStart | Milliseconds since epoch |
+| [U96] | PlacementData | |
 
-# Placement (0x21)
-Places a color onto a canvas at the designated index and sector.
+Each element of the array of **PlacementData** are interpreted as such:
+| Bits | Name | Description |
+| --- | --- | --- |
+| U32 | SectorIndex | Index of sector |
+| U32 | PosIndex | Index of position within sector |
+| U24 | TimeDelta | Milliseconds since TimeStart |
+| U8 | ColorIndex | Index into palette |
+
+Note: Any attached data is sent before this event (e.g. MetaIdMap prefixes this event).
+
+# PlacementFill (0x22) & PlacementFillQuiet (0x23)
+A simplified placement event. Instead of defining each event to fill an area, this event defines an area with a single color to be filled.
+The quiet variant of this type does not count as activity.
 
 | Bits | Name | Description |
 | --- | --- | --- |
-| U32 | Pos | Index into sector |
-| U16 | Time | Milliseconds since previous time (delta) |
-| U16 | Color | Index into palette |
+| I64 | TimeStart | Milliseconds since epoch |
+| [U128] | PlacementFillData | |
 
-# PlacementQuiet (0x22) 
-Places a color onto a canvas at the designated coordinates.
-Is not considered a form of activity.
-
+Each element of the array of **PlacementFillData** are interpreted as such:
 | Bits | Name | Description |
 | --- | --- | --- |
-| U32 | Pos | Index into sector |
-| U16 | Time | Milliseconds since previous time (delta) |
-| U16 | Color | Index into palette |
+| U32 | SectorIndex | Index of sector |
+| U32 | PosIndexFirst | Index of first position within sector |
+| U32 | PosIndexSecond | Index of second position within sector |
+| U24 | TimeDelta | Milliseconds since TimeStart |
+| U8 | ColorIndex | Index into palette |
 
-# PlacementChunk (0x23)
-Places a color onto a canvas in a line, starting at the designated coordinates.
-Placements wrap around the edge of a canvas.
-Typically used for server commands (fill, nuke, etc).
+Note: Any attached data is sent before this event (e.g. MetaIdMap prefixes this event).
 
-| Bits | Name | Description |
-| --- | --- | --- |
-| U32 | Pos | Index into sector |
-| U16 | Time | Milliseconds since previous time (delta) |
-| [U16] | Color | Index into palette |
+# MetaIdChunk (0x30)
+Defines a deduplicated list of user IDs. This is later associated to placement events with a separate MetaIdMap record.
+The formatting of the user ID is determined by the LayoutFlags field.
 
-# PlacementChunkQuiet (0x24)
-Places a color onto a canvas in a line, starting at the designated coordinates.
-Placements wrap around the edge of a canvas.
-Is not considered a form of activity, typically used to construct the background.
-
-| Bits | Name | Description |
-| --- | --- | --- |
-| U32 | Pos | Index into sector |
-| U16 | Time | Milliseconds since previous time (delta) |
-| [U16] | Color | Index into palette |
-
-# MetaId (0x30)
-Appends user ID metadata to a placement. If two placement events share this ID, then they are placed by the same individual.
-This ID does not nessarily have to expose the identity of a user, for example instead of a string it can be a unique number.
-If a placement event is not followed by this record, then it is assumed to be completely anonymous.
+It is recommended to define this at the beginning of the file after the CanvasMeta record and before any placement related records.
+These values are also not expected to change, and thus this record should only be defined once.
+However, this record can technically be defined at anytime as long as MetaIdMap is not called before it.
 
 | Bits | Name | Description |
 | --- | --- | --- |
 | U8 | LayoutFlags | Flags describing the contents of UserId |
-| [U8] | UserId | Identifier (e.g. "Etos2", 1234, etc) |
+| [U8] | UserId | Identifier (e.g. "User1234", 1234, etc) |
 
 The LayoutFlags field describes the format of the UserID.
-| Value | Type |
-| --- | --- |
-| 0x00 | [U8] |
-| 0x01 | UTF8 |
+| Value | Type | Layout |
+| --- | --- | --- |
+| 0x00 | PV | Unique number using prefix varint (up to 64 bit) |
+| 0x01 | UTF8 | Length prefixed UTF8 String (length encoded as U16) |
 | _ | Unknown |
 
-# MetaUniqueId (0x31)
-Appends user ID metadata to a placement. This ID cannot be associated with other placement events (e.g. the UserId is hashed data).
-It is possible that an identifying ID can be retrieved, but is platform specific and may require an external key (e.g. pxls.space uses SHA-256).
-If a placement event is not followed by this record, then it is assumed to be completely anonymous.
+Note: These flags are currently very incomplete and only support common usecases (e.g. usernames and simple numeric IDs).
+
+# MetaIdChunkUnique (0x31)
+Defines a list of user IDs. This is later associated to placement events with a separate MetaIdMap record.
+Unlike MetaIdChunk, this can be defined multiple times and is implied to overwrite previous MetaIdChunkUnique records.
+This should be defined just before MetaIdMap and preferably after the prior placement record.
+
+This ID cannot be associated with other placement events (e.g. the UserId is a hashed UserId).
+It is possible that a non-unique ID is encoded within this data that requires some form of external key (e.g. pxls.space hashes the username using SHA-256). As such, the data within this record may be platform dependent.
 
 | Bits | Name | Description |
 | --- | --- | --- |
@@ -153,11 +151,28 @@ If a placement event is not followed by this record, then it is assumed to be co
 | [U8] | UserId | Non-associative ID (e.g. 1234, SHA-256 encoding, etc) |
 
 The LayoutFlags field describes the format of the UserID.
-| Value | Type |
-| --- | --- |
-| 0x00 | [U8] |
-| 0x01 | UTF8 |
+| Value | Type | Layout |
+| --- | --- | --- |
+| 0x00 | PV | Unique number using prefix varint (up to 64 bit) |
+| 0x01 | UTF8 | Length prefixed UTF8 String (length encoded as U16) |
 | _ | Unknown |
+
+Note: These flags are currently very incomplete and only support common usecases (e.g. usernames and simple numeric IDs).
+
+# MetaIdMap (0x32)
+Associates existing user IDs or unique IDs to placement events with a map.
+Note that this maps into two seperate UserId arrays depending on the most significant bit.
+If the most significant bit is not set, then it indexes into MetaIdChunk, else it indexes into the most recent MetaUniqueIdChunk.
+Additionally, if the other 31 bytes are set (0xFF or 0x7F), then it is anonymous.
+This is because user ID data can be partially encrypted or hashed, and some events such as admin events can be completely anonymous.
+
+This is expected to be the same length of the incoming PlacementChunk record, less values imply anonymity and more valures are ignored.
+
+| Bits | Name | Description |
+| --- | --- | --- |
+| [U32] | UserIdIndex | Index into the UserId array |
+
+Note: Index must be in bounds of existing tables.
 
 # ModifyMatrix (0x40)
 Modify existing placements using a matrix.
