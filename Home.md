@@ -102,15 +102,14 @@ The quiet variant of this type does not count as activity.
 | Bits | Name | Description |
 | --- | --- | --- |
 | I64 | TimeStart | Milliseconds since epoch |
+| U8 | ColorIndex | Index into palette |
 | [U128] | PlacementFillData | |
 
 Each element of the array of **PlacementFillData** are interpreted as such:
 | Bits | Name | Description |
 | --- | --- | --- |
 | U32 | SectorIndex | Index of sector |
-| U32 | PosIndexFirst | Index of first position within sector |
-| U32 | PosIndexSecond | Index of second position within sector |
-| U8 | ColorIndex | Index into palette |
+| (U32, U32) | PosIndex | Index of position within sector, forming a rectangle |
 
 Note: Any attached data is sent before this event (e.g. MetaIdMap prefixes this event).
 
