@@ -90,7 +90,7 @@ Each element of the array of **PlacementData** are interpreted as such:
 | --- | --- | --- |
 | U32 | SectorIndex | Index of sector |
 | U32 | PosIndex | Index of position within sector |
-| U24 | TimeDelta | Milliseconds since TimeStart |
+| U24 | TimeDelta | Milliseconds since previous placement |
 | U8 | ColorIndex | Index into palette |
 
 Note: Any attached data is sent before this event (e.g. MetaIdMap prefixes this event).
