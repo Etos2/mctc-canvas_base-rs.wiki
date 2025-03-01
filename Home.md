@@ -108,8 +108,8 @@ The quiet variant of this type does not count as activity.
 Each element of the array of **PlacementFillData** are interpreted as such:
 | Bits | Name | Description |
 | --- | --- | --- |
-| U32 | SectorIndex | Index of sector |
-| (U32, U32) | PosIndex | Index of position within sector, forming a rectangle |
+| (U32, U32) | SectorIndex | Index of sectors |
+| (U32, U32)| PosIndex | Index of position within first and second sector respectively |
 
 Note: Any attached data is sent before this event (e.g. MetaIdMap prefixes this event).
 
