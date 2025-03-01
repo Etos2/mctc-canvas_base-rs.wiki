@@ -110,7 +110,6 @@ Each element of the array of **PlacementFillData** are interpreted as such:
 | U32 | SectorIndex | Index of sector |
 | U32 | PosIndexFirst | Index of first position within sector |
 | U32 | PosIndexSecond | Index of second position within sector |
-| U24 | TimeDelta | Milliseconds since TimeStart |
 | U8 | ColorIndex | Index into palette |
 
 Note: Any attached data is sent before this event (e.g. MetaIdMap prefixes this event).
